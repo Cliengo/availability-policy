@@ -29,8 +29,9 @@ yarn add "@cliengo/availability-policy@git+https://github.com/Cliengo/availabili
 yarn add "@cliengo/availability-policy@git+ssh://git@github.com/Cliengo/availability-policy.git#semver:~0.1.0"
 ```
 
-The repo is private: ssh works for anyone with org access; https and CI need
-credentials with read access to this repo.
+The repo is public (like `hours-configuration-js`), so consumer CI/CD needs
+no credentials to install it. Public ≠ open source: there is no license, all
+rights reserved.
 
 Dual build: CJS (`require`) and ESM (`import`) with TypeScript types, target
 ES2019.

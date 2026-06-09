@@ -1,0 +1,579 @@
+[
+  {
+    "name": "weekly: inside window matches",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "offline_script",
+      "rules": [
+        { "id": "work", "enabled": true, "priority": 10, "mode": "active",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "18:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": "work"
+  },
+  {
+    "name": "weekly: t === start matches (inclusive)",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "offline_script",
+      "rules": [
+        { "id": "work", "enabled": true, "priority": 10, "mode": "active",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "09:00", "end": "18:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T12:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": "work"
+  },
+  {
+    "name": "weekly: t === end does not match (end-exclusive)",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "offline_script",
+      "rules": [
+        { "id": "work", "enabled": true, "priority": 10, "mode": "active",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "09:00", "end": "18:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T21:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": null
+  },
+  {
+    "name": "weekly: one minute before end matches",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "offline_script",
+      "rules": [
+        { "id": "work", "enabled": true, "priority": 10, "mode": "active",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "09:00", "end": "18:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T20:59:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": "work"
+  },
+  {
+    "name": "weekly: day not listed falls back to defaultMode",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "offline_script",
+      "rules": [
+        { "id": "work", "enabled": true, "priority": 10, "mode": "active",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "18:00" } }
+      ]
+    },
+    "nowISO": "2026-06-13T15:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": null
+  },
+  {
+    "name": "wrap: friday night window matches before midnight (same-day branch)",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "night", "enabled": true, "priority": 5, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["fri"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-06-13T02:00:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "night"
+  },
+  {
+    "name": "wrap: saturday early morning matches via previous-day branch",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "night", "enabled": true, "priority": 5, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["fri"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-06-13T06:00:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "night"
+  },
+  {
+    "name": "wrap: one minute before wrapped end still matches",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "night", "enabled": true, "priority": 5, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["fri"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-06-13T08:59:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "night"
+  },
+  {
+    "name": "wrap: wrapped end is exclusive",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "night", "enabled": true, "priority": 5, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["fri"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-06-13T09:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "wrap: saturday night does not match a friday-start window",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "night", "enabled": true, "priority": 5, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["fri"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-06-14T02:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "wrap: friday before window start does not match",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "night", "enabled": true, "priority": 5, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["fri"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-06-13T00:59:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "wrap: 00:00-00:00 covers the whole listed day",
+    "policy": {
+      "timezone": "UTC",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "all-sunday", "enabled": true, "priority": 5, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-14T00:00:00Z",
+    "expectedMode": "human_handoff",
+    "expectedRuleId": "all-sunday"
+  },
+  {
+    "name": "wrap: 00:00-00:00 still matches at 23:59 of the listed day",
+    "policy": {
+      "timezone": "UTC",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "all-sunday", "enabled": true, "priority": 5, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-14T23:59:00Z",
+    "expectedMode": "human_handoff",
+    "expectedRuleId": "all-sunday"
+  },
+  {
+    "name": "wrap: 00:00-00:00 does not leak into the next day",
+    "policy": {
+      "timezone": "UTC",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "all-sunday", "enabled": true, "priority": 5, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-15T00:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "priority: holiday dates rule beats overlapping weekly rule",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "mute", "enabled": true, "priority": 10, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "09:00", "end": "18:00" } },
+        { "id": "holiday", "enabled": true, "priority": 100, "mode": "offline_script",
+          "match": { "kind": "dates", "dates": ["2026-06-10", "2026-06-20"] } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": "holiday"
+  },
+  {
+    "name": "priority: weekly rule wins on a non-holiday",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "mute", "enabled": true, "priority": 10, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "09:00", "end": "18:00" } },
+        { "id": "holiday", "enabled": true, "priority": 100, "mode": "offline_script",
+          "match": { "kind": "dates", "dates": ["2026-06-10", "2026-06-20"] } }
+      ]
+    },
+    "nowISO": "2026-06-11T15:00:00Z",
+    "expectedMode": "human_handoff",
+    "expectedRuleId": "mute"
+  },
+  {
+    "name": "dates: holiday covers the whole local day, outside the weekly window too",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "mute", "enabled": true, "priority": 10, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "09:00", "end": "18:00" } },
+        { "id": "holiday", "enabled": true, "priority": 100, "mode": "offline_script",
+          "match": { "kind": "dates", "dates": ["2026-06-10"] } }
+      ]
+    },
+    "nowISO": "2026-06-10T06:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": "holiday"
+  },
+  {
+    "name": "dates: negative offset — UTC june 11 is still local june 10",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "holiday", "enabled": true, "priority": 100, "mode": "offline_script",
+          "match": { "kind": "dates", "dates": ["2026-06-10"] } }
+      ]
+    },
+    "nowISO": "2026-06-11T01:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": "holiday"
+  },
+  {
+    "name": "priority tie: first rule in the array wins",
+    "policy": {
+      "timezone": "UTC",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "first", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00" } },
+        { "id": "second", "enabled": true, "priority": 10, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "first"
+  },
+  {
+    "name": "disabled rules are ignored",
+    "policy": {
+      "timezone": "UTC",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "off", "enabled": false, "priority": 100, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "empty rules fall back to defaultMode",
+    "policy": {
+      "timezone": "UTC",
+      "defaultMode": "human_handoff",
+      "rules": []
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "human_handoff",
+    "expectedRuleId": null
+  },
+  {
+    "name": "malformed rules never throw and never match; valid sibling still wins",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "bad-start", "enabled": true, "priority": 99, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "9am", "end": "18:00" } },
+        { "id": "bad-kind", "enabled": true, "priority": 99, "mode": "disabled",
+          "match": { "kind": "lunar" } },
+        { "id": "bad-days", "enabled": true, "priority": 99, "mode": "disabled",
+          "match": { "kind": "weekly", "days": [], "start": "00:00", "end": "23:59" } },
+        { "id": "bad-dates", "enabled": true, "priority": 99, "mode": "disabled",
+          "match": { "kind": "dates", "dates": "not-an-array" } },
+        { "id": "bad-mode", "enabled": true, "priority": 99, "mode": "banana",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00" } },
+        { "id": "ok", "enabled": true, "priority": 1, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "human_handoff",
+    "expectedRuleId": "ok"
+  },
+  {
+    "name": "all rules malformed falls back to defaultMode",
+    "policy": {
+      "timezone": "America/Argentina/Buenos_Aires",
+      "defaultMode": "offline_script",
+      "rules": [
+        { "id": "bad-start", "enabled": true, "priority": 99, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "25:00", "end": "18:00" } },
+        { "id": "bad-date-strings", "enabled": true, "priority": 99, "mode": "disabled",
+          "match": { "kind": "dates", "dates": ["junk", "10/06/2026"] } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": null
+  },
+  {
+    "name": "invalid timezone degrades to defaultMode instead of throwing",
+    "policy": {
+      "timezone": "Mars/Olympus_Mons",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "work", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00" } }
+      ]
+    },
+    "nowISO": "2026-06-10T15:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "DST spring forward (Europe/Madrid): minute before the jump is still 01:59 local",
+    "policy": {
+      "timezone": "Europe/Madrid",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "early", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "02:30", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-03-29T00:59:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "DST spring forward (Europe/Madrid): 01:00Z lands on 03:00 local, inside the window",
+    "policy": {
+      "timezone": "Europe/Madrid",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "early", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "02:30", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-03-29T01:00:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "early"
+  },
+  {
+    "name": "DST fall back (Europe/Madrid): first pass through 02:30 matches",
+    "policy": {
+      "timezone": "Europe/Madrid",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "two-three", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "02:00", "end": "03:00" } }
+      ]
+    },
+    "nowISO": "2026-10-25T00:30:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "two-three"
+  },
+  {
+    "name": "DST fall back (Europe/Madrid): repeated 02:30 an hour later matches again",
+    "policy": {
+      "timezone": "Europe/Madrid",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "two-three", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "02:00", "end": "03:00" } }
+      ]
+    },
+    "nowISO": "2026-10-25T01:30:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "two-three"
+  },
+  {
+    "name": "DST fall back (Europe/Madrid): 02:00Z is already 03:00 CET, end-exclusive",
+    "policy": {
+      "timezone": "Europe/Madrid",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "two-three", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "02:00", "end": "03:00" } }
+      ]
+    },
+    "nowISO": "2026-10-25T02:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "DST fall back (America/Santiago): first pass through saturday 23:30 matches",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "satnight", "enabled": true, "priority": 10, "mode": "offline_script",
+          "match": { "kind": "weekly", "days": ["sat"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-04-05T02:30:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": "satnight"
+  },
+  {
+    "name": "DST fall back (America/Santiago): repeated saturday 23:30 matches again",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "satnight", "enabled": true, "priority": 10, "mode": "offline_script",
+          "match": { "kind": "weekly", "days": ["sat"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-04-05T03:30:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": "satnight"
+  },
+  {
+    "name": "DST fall back (America/Santiago): sunday tail of the wrapped window matches",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "satnight", "enabled": true, "priority": 10, "mode": "offline_script",
+          "match": { "kind": "weekly", "days": ["sat"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-04-05T08:00:00Z",
+    "expectedMode": "offline_script",
+    "expectedRuleId": "satnight"
+  },
+  {
+    "name": "DST fall back (America/Santiago): wrapped end stays exclusive across the transition",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "satnight", "enabled": true, "priority": 10, "mode": "offline_script",
+          "match": { "kind": "weekly", "days": ["sat"], "start": "22:00", "end": "06:00" } }
+      ]
+    },
+    "nowISO": "2026-04-05T10:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "DST spring forward (America/Santiago): before the jump it is still saturday",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "sun-small-hours", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["sun"], "start": "00:00", "end": "02:00" } }
+      ]
+    },
+    "nowISO": "2026-09-06T03:30:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "DST spring forward (America/Santiago): sunday starts at 01:00, window still matches",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "sun-small-hours", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["sun"], "start": "00:00", "end": "02:00" } }
+      ]
+    },
+    "nowISO": "2026-09-06T04:30:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "sun-small-hours"
+  },
+  {
+    "name": "DST spring forward (America/Santiago): end stays exclusive after the jump",
+    "policy": {
+      "timezone": "America/Santiago",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "sun-small-hours", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["sun"], "start": "00:00", "end": "02:00" } }
+      ]
+    },
+    "nowISO": "2026-09-06T05:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "half-hour timezone (Asia/Kolkata): UTC tuesday evening is local wednesday 01:00",
+    "policy": {
+      "timezone": "Asia/Kolkata",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "wed-night", "enabled": true, "priority": 10, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "00:00", "end": "02:00" } }
+      ]
+    },
+    "nowISO": "2026-06-09T19:30:00Z",
+    "expectedMode": "human_handoff",
+    "expectedRuleId": "wed-night"
+  },
+  {
+    "name": "half-hour timezone (Asia/Kolkata): still local tuesday just before the date line",
+    "policy": {
+      "timezone": "Asia/Kolkata",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "wed-night", "enabled": true, "priority": 10, "mode": "human_handoff",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "00:00", "end": "02:00" } }
+      ]
+    },
+    "nowISO": "2026-06-09T18:00:00Z",
+    "expectedMode": "active",
+    "expectedRuleId": null
+  },
+  {
+    "name": "half-hour timezone (Asia/Kolkata): dates matcher uses the local calendar date",
+    "policy": {
+      "timezone": "Asia/Kolkata",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "holiday", "enabled": true, "priority": 100, "mode": "disabled",
+          "match": { "kind": "dates", "dates": ["2026-06-10"] } }
+      ]
+    },
+    "nowISO": "2026-06-09T19:30:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "holiday"
+  },
+  {
+    "name": "midnight normalization: local 00:00 is minute 0 of the starting day, not hour 24",
+    "policy": {
+      "timezone": "Europe/Madrid",
+      "defaultMode": "active",
+      "rules": [
+        { "id": "midnight", "enabled": true, "priority": 10, "mode": "disabled",
+          "match": { "kind": "weekly", "days": ["wed"], "start": "00:00", "end": "01:00" } }
+      ]
+    },
+    "nowISO": "2026-06-09T22:00:00Z",
+    "expectedMode": "disabled",
+    "expectedRuleId": "midnight"
+  }
+]

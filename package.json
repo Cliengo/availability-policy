@@ -20,7 +20,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "yarn build && node --test test/",
+    "test": "yarn build && node --test",
     "prepublishOnly": "yarn typecheck && yarn test"
   },
   "devDependencies": {

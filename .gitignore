@@ -1,4 +1,6 @@
+# dist/ IS committed: consumers install this package as a git dependency
+# (git+https://...#semver:~x.y.z, same flow as hours-configuration-js), so
+# the built output must be in the tagged commit. CI verifies it is fresh.
 node_modules/
-dist/
 *.tsbuildinfo
 .DS_Store

@@ -20,9 +20,17 @@ kori's Node 20+ ESM, and browsers for the light-widget phase-2 bundle).
 
 ## Install
 
+Consumed as a **git dependency with semver tags**, same flow as
+`@cliengo/hours-configuration`:
+
 ```sh
-yarn add @cliengo/availability-policy
+yarn add "@cliengo/availability-policy@git+https://github.com/Cliengo/availability-policy.git#semver:~0.1.0"
+# or over ssh:
+yarn add "@cliengo/availability-policy@git+ssh://git@github.com/Cliengo/availability-policy.git#semver:~0.1.0"
 ```
+
+The repo is private: ssh works for anyone with org access; https and CI need
+credentials with read access to this repo.
 
 Dual build: CJS (`require`) and ESM (`import`) with TypeScript types, target
 ES2019.
@@ -102,6 +110,13 @@ yarn test   # builds, then runs the suite against BOTH dist builds (CJS + ESM)
 
 ## Releasing
 
-Published as `@cliengo/availability-policy` to the org registry, same publish
-flow as `@cliengo/hours-configuration`. Once ibb8 and light-widget are off
-`@cliengo/hours-configuration`, add a deprecation notice there pointing here.
+There is no npm registry — consumers resolve `#semver:` ranges against **git
+tags** (bare `x.y.z`, no `v` prefix, matching `hours-configuration-js`).
+Because of that, `dist/` is committed; CI fails if it drifts from `src/`.
+
+1. Bump `version` in `package.json`.
+2. `yarn test` (rebuilds `dist/`, runs the suite against both builds).
+3. Commit (including `dist/`), then `git tag <x.y.z> && git push --follow-tags`.
+
+Once ibb8 and light-widget are off `@cliengo/hours-configuration`, add a
+deprecation notice there pointing here.

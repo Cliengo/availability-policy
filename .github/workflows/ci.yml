@@ -22,3 +22,6 @@ jobs:
       # yarn test builds and runs the suite against both dist builds
       # (CJS require + ESM import)
       - run: yarn test
+      # dist/ is committed because consumers install via git+https#semver
+      # tags; fail if the committed build does not match src/
+      - run: git diff --exit-code -- dist

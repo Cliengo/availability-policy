@@ -31,7 +31,9 @@ interface ScheduleRule {
     options?: {
         /** For human_handoff (optional, may be ignored in v1). */
         handoffTeamId?: string;
-        /** For disabled. */
+        /** Per-rule override of the message shown to the visitor when this
+         * `disabled` rule wins. Falls back to the policy-level
+         * `closedMessage` when absent. */
         closedMessage?: string;
     };
 }
@@ -46,12 +48,24 @@ interface AvailabilityPolicy {
     timezone: string;
     /** Fallback when no enabled rule matches. */
     defaultMode: AgentMode;
+    /** Message shown to the visitor whenever the effective mode is `disabled`
+     * — whether from a matching `disabled` rule or from
+     * `defaultMode: "disabled"` — and no per-rule override applies. Absent or
+     * empty means no custom message. `validatePolicy` caps it at
+     * `MAX_CLOSED_MESSAGE` characters. */
+    closedMessage?: string;
     rules: ScheduleRule[];
 }
 interface Evaluation {
     mode: AgentMode;
     /** The winning rule, or null when defaultMode applied. */
     rule: ScheduleRule | null;
+    /** The message to show the visitor, already resolved by the evaluator:
+     * non-null only when `mode === "disabled"`, taking the winning rule's
+     * `options.closedMessage` if set, otherwise the policy-level
+     * `closedMessage`, otherwise null. Consumers read this instead of
+     * re-deriving the precedence themselves. */
+    closedMessage: string | null;
 }
 interface LocalParts {
     weekday: Weekday;
@@ -85,10 +99,16 @@ declare function localParts(tz: string, now: Date): LocalParts;
 declare function isValidTimezone(tz: string): boolean;
 
 /**
+ * Maximum length of a `closedMessage`, at the policy level and per rule.
+ * Exported so the FE editor can cap its input against the same source of
+ * truth instead of hard-coding a number that could drift.
+ */
+declare const MAX_CLOSED_MESSAGE = 500;
+/**
  * Human-readable problems with a policy document (empty array = valid).
  * Used by kori at write time; lives here so validation rules and evaluation
  * rules can't drift apart.
  */
 declare function validatePolicy(policy: AvailabilityPolicy): string[];
 
-export { type AgentMode, type AvailabilityPolicy, type DateList, type Evaluation, type LocalParts, type Matcher, type ScheduleRule, WEEKDAYS, type Weekday, type WeeklyWindow, evaluatePolicy, isAgentMode, isValidTimezone, localParts, ruleMatches, validatePolicy };
+export { type AgentMode, type AvailabilityPolicy, type DateList, type Evaluation, type LocalParts, MAX_CLOSED_MESSAGE, type Matcher, type ScheduleRule, WEEKDAYS, type Weekday, type WeeklyWindow, evaluatePolicy, isAgentMode, isValidTimezone, localParts, ruleMatches, validatePolicy };

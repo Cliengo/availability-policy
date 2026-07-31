@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const vectors = require("./vectors.json");
 
 module.exports = function runSuite(lib, label) {
-  const { evaluatePolicy, ruleMatches, localParts, isValidTimezone, validatePolicy } = lib;
+  const { evaluatePolicy, ruleMatches, localParts, isValidTimezone, validatePolicy, MAX_CLOSED_MESSAGE } = lib;
 
   test(`[${label}] vectors.json contract`, async (t) => {
     for (const v of vectors) {
@@ -40,7 +40,157 @@ module.exports = function runSuite(lib, label) {
     // Deterministic regardless of the wall clock: no rules, so the answer is
     // always defaultMode.
     const result = evaluatePolicy({ timezone: "UTC", defaultMode: "human_handoff", rules: [] });
-    assert.deepEqual(result, { mode: "human_handoff", rule: null });
+    assert.deepEqual(result, { mode: "human_handoff", rule: null, closedMessage: null });
+  });
+
+  test(`[${label}] evaluatePolicy resolves the effective closedMessage`, () => {
+    const disabledAllWeek = {
+      kind: "weekly",
+      days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+      start: "00:00",
+      end: "00:00",
+    };
+    const at = new Date("2026-06-10T12:00:00Z"); // wed
+
+    // Policy-level message surfaces when the winning disabled rule has none.
+    assert.equal(
+      evaluatePolicy(
+        {
+          timezone: "UTC",
+          defaultMode: "active",
+          closedMessage: "Estamos cerrados",
+          rules: [{ id: "off", enabled: true, priority: 1, mode: "disabled", match: disabledAllWeek }],
+        },
+        at
+      ).closedMessage,
+      "Estamos cerrados"
+    );
+
+    // Rule-level override wins over policy-level.
+    assert.equal(
+      evaluatePolicy(
+        {
+          timezone: "UTC",
+          defaultMode: "active",
+          closedMessage: "policy default",
+          rules: [
+            {
+              id: "off",
+              enabled: true,
+              priority: 1,
+              mode: "disabled",
+              match: disabledAllWeek,
+              options: { closedMessage: "rule override" },
+            },
+          ],
+        },
+        at
+      ).closedMessage,
+      "rule override"
+    );
+
+    // defaultMode: "disabled" with no rule still surfaces the policy message.
+    assert.equal(
+      evaluatePolicy(
+        { timezone: "UTC", defaultMode: "disabled", closedMessage: "cerrado por defecto", rules: [] },
+        at
+      ).closedMessage,
+      "cerrado por defecto"
+    );
+
+    // Non-disabled effective mode → always null, even if a message is set.
+    assert.equal(
+      evaluatePolicy(
+        { timezone: "UTC", defaultMode: "active", closedMessage: "ignored when open", rules: [] },
+        at
+      ).closedMessage,
+      null
+    );
+
+    // Disabled but no message anywhere → null.
+    assert.equal(
+      evaluatePolicy(
+        {
+          timezone: "UTC",
+          defaultMode: "active",
+          rules: [{ id: "off", enabled: true, priority: 1, mode: "disabled", match: disabledAllWeek }],
+        },
+        at
+      ).closedMessage,
+      null
+    );
+
+    // Invalid timezone degrades to defaultMode and still carries the message.
+    assert.equal(
+      evaluatePolicy(
+        { timezone: "Mars/Olympus_Mons", defaultMode: "disabled", closedMessage: "tz roto", rules: [] },
+        at
+      ).closedMessage,
+      "tz roto"
+    );
+
+    // Empty / whitespace-only / non-string messages are treated as absent (defensive).
+    assert.equal(
+      evaluatePolicy(
+        { timezone: "UTC", defaultMode: "disabled", closedMessage: "", rules: [] },
+        at
+      ).closedMessage,
+      null
+    );
+    assert.equal(
+      evaluatePolicy(
+        { timezone: "UTC", defaultMode: "disabled", closedMessage: "   \n\t ", rules: [] },
+        at
+      ).closedMessage,
+      null
+    );
+    assert.equal(
+      evaluatePolicy(
+        { timezone: "UTC", defaultMode: "disabled", closedMessage: 42, rules: [] },
+        at
+      ).closedMessage,
+      null
+    );
+  });
+
+  test(`[${label}] validatePolicy on closedMessage`, () => {
+    const base = { timezone: "UTC", defaultMode: "active", rules: [] };
+    assert.deepEqual(validatePolicy({ ...base, closedMessage: "ok" }), []);
+    assert.deepEqual(validatePolicy({ ...base }), []); // absent is fine
+    assert.deepEqual(validatePolicy({ ...base, closedMessage: "a".repeat(MAX_CLOSED_MESSAGE) }), []);
+
+    assert.ok(
+      validatePolicy({ ...base, closedMessage: 42 }).some((p) => p === "closedMessage must be a string")
+    );
+    assert.ok(
+      validatePolicy({ ...base, closedMessage: "a".repeat(MAX_CLOSED_MESSAGE + 1) }).some((p) =>
+        p.includes(`closedMessage must be at most ${MAX_CLOSED_MESSAGE}`)
+      )
+    );
+
+    // Per-rule override is validated the same way.
+    const withRule = (closedMessage) => ({
+      ...base,
+      rules: [
+        {
+          id: "r",
+          enabled: true,
+          priority: 1,
+          mode: "disabled",
+          match: { kind: "weekly", days: ["mon"], start: "09:00", end: "18:00" },
+          options: { closedMessage },
+        },
+      ],
+    });
+    assert.deepEqual(validatePolicy(withRule("fine")), []);
+    assert.ok(
+      validatePolicy(withRule("a".repeat(MAX_CLOSED_MESSAGE + 1))).some((p) =>
+        p.includes("rules[0].options.closedMessage must be at most")
+      )
+    );
+    assert.ok(
+      validatePolicy(withRule(99)).some((p) => p === "rules[0].options.closedMessage must be a string")
+    );
   });
 
   test(`[${label}] localParts`, () => {

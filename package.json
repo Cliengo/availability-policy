@@ -1,6 +1,6 @@
 {
   "name": "@cliengo/availability-policy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency evaluator for chatbot AvailabilityPolicy documents: given a policy and an instant, what is the agent mode?",
   "type": "module",
   "main": "./dist/index.cjs",

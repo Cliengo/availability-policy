@@ -36,7 +36,9 @@ export interface ScheduleRule {
   options?: {
     /** For human_handoff (optional, may be ignored in v1). */
     handoffTeamId?: string;
-    /** For disabled. */
+    /** Per-rule override of the message shown to the visitor when this
+     * `disabled` rule wins. Falls back to the policy-level
+     * `closedMessage` when absent. */
     closedMessage?: string;
   };
 }
@@ -52,6 +54,12 @@ export interface AvailabilityPolicy {
   timezone: string;
   /** Fallback when no enabled rule matches. */
   defaultMode: AgentMode;
+  /** Message shown to the visitor whenever the effective mode is `disabled`
+   * — whether from a matching `disabled` rule or from
+   * `defaultMode: "disabled"` — and no per-rule override applies. Absent or
+   * empty means no custom message. `validatePolicy` caps it at
+   * `MAX_CLOSED_MESSAGE` characters. */
+  closedMessage?: string;
   rules: ScheduleRule[];
 }
 
@@ -59,6 +67,12 @@ export interface Evaluation {
   mode: AgentMode;
   /** The winning rule, or null when defaultMode applied. */
   rule: ScheduleRule | null;
+  /** The message to show the visitor, already resolved by the evaluator:
+   * non-null only when `mode === "disabled"`, taking the winning rule's
+   * `options.closedMessage` if set, otherwise the policy-level
+   * `closedMessage`, otherwise null. Consumers read this instead of
+   * re-deriving the precedence themselves. */
+  closedMessage: string | null;
 }
 
 export interface LocalParts {

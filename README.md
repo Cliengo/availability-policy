@@ -54,8 +54,13 @@ const { evaluatePolicy } = require("@cliengo/availability-policy");
 
 ```ts
 evaluatePolicy(policy: AvailabilityPolicy, now?: Date): Evaluation
-// Evaluation = { mode: AgentMode; rule: ScheduleRule | null }
+// Evaluation = { mode: AgentMode; rule: ScheduleRule | null;
+//                closedMessage: string | null }
 // rule is null when defaultMode applied.
+// closedMessage is the resolved message to show the visitor: non-null only
+// when mode === "disabled", taking the winning rule's options.closedMessage
+// if set, else the policy-level closedMessage, else null. Consumers read this
+// field instead of re-deriving the precedence.
 
 ruleMatches(rule: ScheduleRule, tz: string, now: Date): boolean
 // Single-rule probe for tests/UI previews. Never throws.
@@ -71,6 +76,10 @@ isValidTimezone(tz: string): boolean
 validatePolicy(policy: AvailabilityPolicy): string[]
 // Human-readable problems; empty array = valid. Lives here so validation
 // and evaluation can never drift apart.
+
+MAX_CLOSED_MESSAGE: number
+// Max length of a closedMessage (policy- or rule-level). Import it to cap the
+// editor input against the same source of truth validatePolicy enforces.
 ```
 
 All types (`AvailabilityPolicy`, `ScheduleRule`, `Matcher`, `WeeklyWindow`,
@@ -88,6 +97,10 @@ instead of redeclaring.
   `22:00`–`06:00` window matches Saturday 03:00. `00:00`–`00:00` wraps a
   full 24 h of each listed day.
 - **Date lists** match the whole local calendar day (v1).
+- **Closed message**: when the effective `mode` is `disabled`, the evaluator
+  resolves `closedMessage` = winning rule's `options.closedMessage` ??
+  policy-level `closedMessage` ?? `null`. It is `null` for every other mode.
+  A non-string or empty value anywhere is treated as absent, never propagated.
 - **Defensive by design**: a malformed rule (bad `HH:MM`, unknown `kind` or
   `mode`, non-array `days`/`dates`) never throws — it simply doesn't match.
   An invalid timezone degrades to `defaultMode`. Garbage in the document

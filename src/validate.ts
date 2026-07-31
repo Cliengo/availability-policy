@@ -3,6 +3,24 @@ import { isAgentMode } from "./evaluate";
 import { isValidISODate, isValidTimezone, isWeekday, parseHHMM } from "./time";
 
 /**
+ * Maximum length of a `closedMessage`, at the policy level and per rule.
+ * Exported so the FE editor can cap its input against the same source of
+ * truth instead of hard-coding a number that could drift.
+ */
+export const MAX_CLOSED_MESSAGE = 500;
+
+/** Shared check for policy- and rule-level `closedMessage`. Absent is fine;
+ * present must be a string within MAX_CLOSED_MESSAGE. */
+function closedMessageProblems(value: unknown, where: string): string[] {
+  if (value === undefined) return [];
+  if (typeof value !== "string") return [`${where} must be a string`];
+  if (value.length > MAX_CLOSED_MESSAGE) {
+    return [`${where} must be at most ${MAX_CLOSED_MESSAGE} characters`];
+  }
+  return [];
+}
+
+/**
  * Human-readable problems with a policy document (empty array = valid).
  * Used by kori at write time; lives here so validation rules and evaluation
  * rules can't drift apart.
@@ -17,6 +35,7 @@ export function validatePolicy(policy: AvailabilityPolicy): string[] {
   if (!isAgentMode(policy.defaultMode)) {
     problems.push(`defaultMode "${policy.defaultMode}" is not a valid agent mode`);
   }
+  problems.push(...closedMessageProblems(policy.closedMessage, "closedMessage"));
   if (!Array.isArray(policy.rules)) {
     problems.push("rules must be an array");
     return problems;
@@ -44,6 +63,11 @@ export function validatePolicy(policy: AvailabilityPolicy): string[] {
     }
     if (!isAgentMode(rule.mode)) {
       problems.push(`${where}.mode "${rule.mode}" is not a valid agent mode`);
+    }
+    if (rule.options) {
+      problems.push(
+        ...closedMessageProblems(rule.options.closedMessage, `${where}.options.closedMessage`)
+      );
     }
 
     const match = rule.match;

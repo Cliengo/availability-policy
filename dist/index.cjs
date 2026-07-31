@@ -20,6 +20,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/index.ts
 var index_exports = {};
 __export(index_exports, {
+  MAX_CLOSED_MESSAGE: () => MAX_CLOSED_MESSAGE,
   WEEKDAYS: () => WEEKDAYS,
   evaluatePolicy: () => evaluatePolicy,
   isAgentMode: () => isAgentMode,
@@ -105,6 +106,12 @@ var AGENT_MODES = /* @__PURE__ */ new Set(["active", "offline_script", "human_ha
 function isAgentMode(value) {
   return typeof value === "string" && AGENT_MODES.has(value);
 }
+function pickMessage(...candidates) {
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim().length > 0) return c;
+  }
+  return null;
+}
 function matcherMatches(match, parts) {
   if (!match || typeof match !== "object") return false;
   if (match.kind === "weekly") {
@@ -134,7 +141,12 @@ function ruleMatches(rule, tz, now) {
   }
 }
 function evaluatePolicy(policy, now = /* @__PURE__ */ new Date()) {
-  const fallback = { mode: policy && policy.defaultMode, rule: null };
+  const defaultMode = policy && policy.defaultMode;
+  const fallback = {
+    mode: defaultMode,
+    rule: null,
+    closedMessage: defaultMode === "disabled" ? pickMessage(policy && policy.closedMessage) : null
+  };
   let parts;
   try {
     parts = localParts(policy.timezone, now);
@@ -154,10 +166,24 @@ function evaluatePolicy(policy, now = /* @__PURE__ */ new Date()) {
       winnerPriority = priority;
     }
   }
-  return winner ? { mode: winner.mode, rule: winner } : fallback;
+  if (!winner) return fallback;
+  return {
+    mode: winner.mode,
+    rule: winner,
+    closedMessage: winner.mode === "disabled" ? pickMessage(winner.options && winner.options.closedMessage, policy && policy.closedMessage) : null
+  };
 }
 
 // src/validate.ts
+var MAX_CLOSED_MESSAGE = 500;
+function closedMessageProblems(value, where) {
+  if (value === void 0) return [];
+  if (typeof value !== "string") return [`${where} must be a string`];
+  if (value.length > MAX_CLOSED_MESSAGE) {
+    return [`${where} must be at most ${MAX_CLOSED_MESSAGE} characters`];
+  }
+  return [];
+}
 function validatePolicy(policy) {
   const problems = [];
   if (!policy || typeof policy !== "object") return ["policy must be an object"];
@@ -167,6 +193,7 @@ function validatePolicy(policy) {
   if (!isAgentMode(policy.defaultMode)) {
     problems.push(`defaultMode "${policy.defaultMode}" is not a valid agent mode`);
   }
+  problems.push(...closedMessageProblems(policy.closedMessage, "closedMessage"));
   if (!Array.isArray(policy.rules)) {
     problems.push("rules must be an array");
     return problems;
@@ -193,6 +220,11 @@ function validatePolicy(policy) {
     }
     if (!isAgentMode(rule.mode)) {
       problems.push(`${where}.mode "${rule.mode}" is not a valid agent mode`);
+    }
+    if (rule.options) {
+      problems.push(
+        ...closedMessageProblems(rule.options.closedMessage, `${where}.options.closedMessage`)
+      );
     }
     const match = rule.match;
     if (!match || typeof match !== "object") {
@@ -231,6 +263,7 @@ function validatePolicy(policy) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  MAX_CLOSED_MESSAGE,
   WEEKDAYS,
   evaluatePolicy,
   isAgentMode,

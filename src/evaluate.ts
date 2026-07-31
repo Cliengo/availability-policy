@@ -14,6 +14,16 @@ export function isAgentMode(value: unknown): value is AgentMode {
   return typeof value === "string" && AGENT_MODES.has(value);
 }
 
+/** First candidate that is a non-blank string, else null. Defensive: a
+ * non-string, empty, or whitespace-only `closedMessage` in the document is
+ * treated as absent rather than propagated as a blank message bubble. */
+function pickMessage(...candidates: unknown[]): string | null {
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim().length > 0) return c;
+  }
+  return null;
+}
+
 /**
  * Pure matcher check against precomputed local parts. Fully defensive: any
  * malformed matcher (unknown kind, bad HH:MM, non-array days/dates) simply
@@ -65,7 +75,12 @@ export function ruleMatches(rule: ScheduleRule, tz: string, now: Date): boolean 
  * with an unknown mode are skipped so garbage never propagates downstream.
  */
 export function evaluatePolicy(policy: AvailabilityPolicy, now: Date = new Date()): Evaluation {
-  const fallback: Evaluation = { mode: policy && policy.defaultMode, rule: null };
+  const defaultMode = policy && policy.defaultMode;
+  const fallback: Evaluation = {
+    mode: defaultMode,
+    rule: null,
+    closedMessage: defaultMode === "disabled" ? pickMessage(policy && policy.closedMessage) : null,
+  };
 
   let parts: LocalParts;
   try {
@@ -89,5 +104,13 @@ export function evaluatePolicy(policy: AvailabilityPolicy, now: Date = new Date(
     }
   }
 
-  return winner ? { mode: winner.mode, rule: winner } : fallback;
+  if (!winner) return fallback;
+  return {
+    mode: winner.mode,
+    rule: winner,
+    closedMessage:
+      winner.mode === "disabled"
+        ? pickMessage(winner.options && winner.options.closedMessage, policy && policy.closedMessage)
+        : null,
+  };
 }

@@ -12,4 +12,4 @@ export type {
 
 export { evaluatePolicy, ruleMatches, isAgentMode } from "./evaluate";
 export { localParts, isValidTimezone, WEEKDAYS } from "./time";
-export { validatePolicy } from "./validate";
+export { validatePolicy, MAX_CLOSED_MESSAGE } from "./validate";
